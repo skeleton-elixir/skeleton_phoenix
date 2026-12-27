@@ -5,6 +5,7 @@ Não lançado
 * Corrige o tipo de retorno do callback `is_authenticated/1` (`Boolean.t()` não existe)
 * Atualiza o `mix.lock` e o ambiente de desenvolvimento (Elixir 1.20 / OTP 29)
 * Configura o ExDoc
+* Adiciona a skill `skeleton-phoenix-lib` para o Claude em `skills/`
 * Sem mudanças de comportamento
 
 2.0.1

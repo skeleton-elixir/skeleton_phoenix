@@ -102,6 +102,22 @@ end
 
 A biblioteca trata apenas de autenticação. Regras de autorização (permissões) ficam por conta da aplicação.
 
+## Skill para o Claude
+
+A biblioteca traz uma [skill](https://github.com/skeleton-elixir/skeleton_phoenix/blob/master/skills/skeleton-phoenix-lib/SKILL.md) que ensina o Claude a instalar, configurar, usar e testar o Skeleton Phoenix. Para ativá-la na sua aplicação, rode na raiz do projeto, depois de `mix deps.get`:
+
+```sh
+mkdir -p .claude/skills
+
+# link simbólico: acompanha as atualizações da dependência
+ln -s ../../deps/skeleton_phoenix/skills/skeleton-phoenix-lib .claude/skills/skeleton-phoenix-lib
+
+# ou cópia
+cp -R deps/skeleton_phoenix/skills/skeleton-phoenix-lib .claude/skills/
+```
+
+A pasta `skills` existe na dependência instalada pelo GitHub. A versão 2.0.1 do Hex ainda não a inclui.
+
 ## Desenvolvimento
 
 ```sh
