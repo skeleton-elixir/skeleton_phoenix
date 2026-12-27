@@ -1,18 +1,20 @@
+[English](README.md) | [Português (Brasil)](README.pt-BR.md)
+
 # Skeleton Phoenix
 
-O Skeleton Phoenix é um facilitador para criação de controllers na sua aplicação, permitindo que as actions fiquem enxutas e autoexplicativas.
+Skeleton Phoenix is a helper for building controllers in your application, keeping actions lean and self-explanatory.
 
-Ele oferece três funções encadeáveis sobre o `Plug.Conn`:
+It offers three chainable functions over `Plug.Conn`:
 
-| Função | O que faz |
+| Function | What it does |
 | --- | --- |
-| `ensure_authenticated/1` | Interrompe com status `403` se **não** houver autenticação |
-| `ensure_not_authenticated/1` | Interrompe com status `401` se **houver** autenticação |
-| `resolve/2` | Executa o callback, ou chama `fallback/1` se a `conn` foi interrompida |
+| `ensure_authenticated/1` | Halts with status `403` if there is **no** authentication |
+| `ensure_not_authenticated/1` | Halts with status `401` if there **is** authentication |
+| `resolve/2` | Runs the callback, or calls `fallback/1` if the `conn` was halted |
 
-## Instalação
+## Installation
 
-Pelo Hex:
+From Hex:
 
 ```elixir
 # mix.exs
@@ -23,15 +25,15 @@ def deps do
 end
 ```
 
-Ou direto da branch padrão do repositório:
+Or straight from the repository's default branch:
 
 ```elixir
 {:skeleton_phoenix, github: "skeleton-elixir/skeleton_phoenix"}
 ```
 
-## Configuração
+## Configuration
 
-Crie um módulo que implemente o behaviour `Skeleton.Phoenix.Controller`:
+Create a module that implements the `Skeleton.Phoenix.Controller` behaviour:
 
 ```elixir
 # lib/app_web/skeleton_controller.ex
@@ -44,11 +46,11 @@ defmodule AppWeb.SkeletonController do
     end
   end
 
-  # Qualquer valor diferente de false e nil conta como autenticado.
+  # Any value other than false and nil counts as authenticated.
   @impl Skeleton.Phoenix.Controller
   def is_authenticated(conn), do: conn.private[:current_user]
 
-  # Chamado por resolve/2 quando a conn foi interrompida.
+  # Called by resolve/2 when the conn was halted.
   @impl Skeleton.Phoenix.Controller
   def fallback(conn) do
     Plug.Conn.send_resp(conn, conn.status, "")
@@ -56,9 +58,9 @@ defmodule AppWeb.SkeletonController do
 end
 ```
 
-A biblioteca não autentica ninguém: neste exemplo, um plug da sua aplicação precisa gravar o usuário na `conn` antes, com `Plug.Conn.put_private(conn, :current_user, user)`.
+The library does not authenticate anyone: in this example, a plug in your application has to store the user in the `conn` beforehand, with `Plug.Conn.put_private(conn, :current_user, user)`.
 
-Depois, inclua o módulo na definição de controller da aplicação:
+Then include the module in your application's controller definition:
 
 ```elixir
 # lib/app_web.ex
@@ -71,14 +73,14 @@ def controller do
 end
 ```
 
-## Criando os controllers
+## Writing controllers
 
 ```elixir
 # lib/app_web/controllers/user_controller.ex
 defmodule AppWeb.UserController do
   use AppWeb, :controller
 
-  # Apenas para visitantes
+  # Guests only
   def new(conn, _params) do
     conn
     |> ensure_not_authenticated()
@@ -87,7 +89,7 @@ defmodule AppWeb.UserController do
     end)
   end
 
-  # Apenas para usuários autenticados
+  # Authenticated users only
   def update(conn, params) do
     conn
     |> ensure_authenticated()
@@ -98,27 +100,27 @@ defmodule AppWeb.UserController do
 end
 ```
 
-> **Atenção:** as funções `ensure_*` apenas marcam a `conn` como interrompida. Coloque sempre a lógica protegida dentro de `resolve/2`, pois o código fora dele é executado mesmo quando a verificação falha. E envie uma resposta no `fallback/1`: devolver a `conn` sem resposta gera `Plug.Conn.NotSentError`.
+> **Warning:** the `ensure_*` functions only mark the `conn` as halted. Always put the protected logic inside `resolve/2`, because code outside it runs even when the check fails. And send a response in `fallback/1`: returning the `conn` without a response raises `Plug.Conn.NotSentError`.
 
-A biblioteca trata apenas de autenticação. Regras de autorização (permissões) ficam por conta da aplicação.
+The library only deals with authentication. Authorization rules (permissions) are up to the application.
 
-## Skill para o Claude
+## Claude skill
 
-A biblioteca traz uma [skill](https://github.com/skeleton-elixir/skeleton_phoenix/blob/master/skills/skeleton-phoenix-lib/SKILL.md) que ensina o Claude a instalar, configurar, usar e testar o Skeleton Phoenix. Para ativá-la na sua aplicação, rode na raiz do projeto, depois de `mix deps.get`:
+The library ships a [skill](https://github.com/skeleton-elixir/skeleton_phoenix/blob/master/skills/skeleton-phoenix-lib/SKILL.md) that teaches Claude to install, configure, use and test Skeleton Phoenix. To enable it in your application, run this at the project root, after `mix deps.get`:
 
 ```sh
 mkdir -p .claude/skills
 
-# link simbólico: acompanha as atualizações da dependência
+# symbolic link: follows dependency updates
 ln -s ../../deps/skeleton_phoenix/skills/skeleton-phoenix-lib .claude/skills/skeleton-phoenix-lib
 
-# ou cópia
+# or a copy
 cp -R deps/skeleton_phoenix/skills/skeleton-phoenix-lib .claude/skills/
 ```
 
-A pasta `skills` existe na dependência instalada pelo GitHub. A versão 2.0.1 do Hex ainda não a inclui.
+The `skills` folder is present in the dependency installed from GitHub. Version 2.0.1 on Hex does not include it yet.
 
-## Desenvolvimento
+## Development
 
 ```sh
 mix deps.get
@@ -126,8 +128,8 @@ mix test
 mix docs
 ```
 
-As versões de Elixir e Erlang usadas no desenvolvimento estão no `.tool-versions`.
+The Elixir and Erlang versions used for development are in `.tool-versions`.
 
-## Licença
+## License
 
-MIT. Veja o arquivo [LICENSE](LICENSE).
+MIT. See the [LICENSE](LICENSE) file.

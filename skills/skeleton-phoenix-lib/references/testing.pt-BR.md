@@ -1,7 +1,9 @@
+[English](testing.md) | [Português (Brasil)](testing.pt-BR.md)
+
 # Testando controllers com skeleton_phoenix
 
 Teste os dois lados de cada action protegida: quem passa e quem é barrado (status
-**e** ausência do efeito). O exemplo chama as actions da seção 4 do `SKILL.md`
+**e** ausência do efeito). O exemplo chama as actions da seção 4 do `SKILL.pt-BR.md`
 direto, sem router:
 
 ```elixir

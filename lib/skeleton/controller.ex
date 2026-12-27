@@ -1,17 +1,17 @@
 defmodule Skeleton.Phoenix.Controller do
   @moduledoc """
-  Autenticação encadeável para controllers Phoenix (ou qualquer código que
-  trabalhe com `Plug.Conn`).
+  Chainable authentication for Phoenix controllers (or any code that works with
+  `Plug.Conn`).
 
-  A biblioteca trabalha em duas camadas:
+  The library works in two layers:
 
-  1. um módulo da **sua aplicação** implementa o behaviour deste módulo,
-     respondendo quem está autenticado (`c:is_authenticated/1`) e o que fazer
-     quando a requisição é barrada (`c:fallback/1`);
-  2. cada controller faz `use` desse módulo e passa a ter as funções
-     `ensure_authenticated/1`, `ensure_not_authenticated/1` e `resolve/2`.
+  1. a module in **your application** implements the behaviour of this module,
+     answering who is authenticated (`c:is_authenticated/1`) and what to do when
+     the request is blocked (`c:fallback/1`);
+  2. each controller calls `use` on that module and gets the functions
+     `ensure_authenticated/1`, `ensure_not_authenticated/1` and `resolve/2`.
 
-  ## Configuração
+  ## Configuration
 
       defmodule MyAppWeb.SkeletonController do
         @behaviour Skeleton.Phoenix.Controller
@@ -31,10 +31,10 @@ defmodule Skeleton.Phoenix.Controller do
         end
       end
 
-  A opção `:controller` é obrigatória: sem ela, a compilação falha com
+  The `:controller` option is required: without it, compilation fails with
   `"Controller required"`.
 
-  ## Uso no controller
+  ## Usage in a controller
 
       defmodule MyAppWeb.UserController do
         use Phoenix.Controller, formats: [:json]
@@ -49,72 +49,71 @@ defmodule Skeleton.Phoenix.Controller do
         end
       end
 
-  ## Funções injetadas pelo `use`
+  ## Functions injected by `use`
 
-    * `ensure_authenticated(conn)` - mantém a `conn` se houver autenticação;
-      caso contrário, define o status `403` e interrompe (`halt`) a `conn`.
-    * `ensure_not_authenticated(conn)` - mantém a `conn` se **não** houver
-      autenticação; caso contrário, define o status `401` e interrompe a `conn`.
-    * `resolve(conn, callback)` - executa `callback.(conn)` se a `conn` não foi
-      interrompida; caso contrário, chama `c:fallback/1`.
+    * `ensure_authenticated(conn)` - keeps the `conn` if there is authentication;
+      otherwise sets status `403` and halts the `conn`.
+    * `ensure_not_authenticated(conn)` - keeps the `conn` if there is **no**
+      authentication; otherwise sets status `401` and halts the `conn`.
+    * `resolve(conn, callback)` - runs `callback.(conn)` if the `conn` was not
+      halted; otherwise calls `c:fallback/1`.
 
-  As duas funções `ensure_*` devolvem sem alterações uma `conn` que já esteja
-  interrompida, então podem ser encadeadas: vale o resultado da primeira falha.
+  Both `ensure_*` functions return an already halted `conn` unchanged, so they can
+  be chained: the result of the first failure wins.
 
-  ## Atenção
+  ## Warning
 
-  As funções `ensure_*` apenas marcam a `conn` como interrompida e definem o
-  status; elas não enviam resposta nem impedem o código seguinte de executar.
-  Coloque sempre a lógica protegida **dentro** de `resolve/2`, e envie a
-  resposta em `c:fallback/1`.
+  The `ensure_*` functions only mark the `conn` as halted and set the status; they
+  do not send a response or stop the code that follows from running. Always put the
+  protected logic **inside** `resolve/2`, and send the response in `c:fallback/1`.
   """
 
   import Plug.Conn
 
   @doc """
-  Informa se a requisição está autenticada.
+  Tells whether the request is authenticated.
 
-  Qualquer valor diferente de `false` e `nil` é considerado autenticado, então é
-  possível devolver o próprio usuário:
+  Any value other than `false` and `nil` is considered authenticated, so you can
+  return the user itself:
 
       def is_authenticated(conn), do: conn.private[:current_user]
 
-  É chamado por `ensure_authenticated/1` e `ensure_not_authenticated/1`.
+  Called by `ensure_authenticated/1` and `ensure_not_authenticated/1`.
   """
   @callback is_authenticated(Plug.Conn.t()) :: as_boolean(term())
 
   @doc """
-  Trata uma requisição interrompida.
+  Handles a halted request.
 
-  É chamado por `resolve/2` quando a `conn` está com `halted: true`, seja por
-  uma função `ensure_*` ou por qualquer outro motivo. Como o retorno passa a ser
-  o retorno da action, o normal é enviar a resposta aqui:
+  Called by `resolve/2` when the `conn` has `halted: true`, whether because of an
+  `ensure_*` function or for any other reason. Since its return value becomes the
+  action's return value, you normally send the response here:
 
       def fallback(conn), do: Plug.Conn.send_resp(conn, conn.status, "")
 
-  O exemplo acima supõe que o status já foi definido, como fazem as funções
-  `ensure_*`.
+  The example above assumes the status has already been set, as the `ensure_*`
+  functions do.
   """
   @callback fallback(Plug.Conn.t()) :: Plug.Conn.t()
 
   @doc """
-  Injeta `ensure_authenticated/1`, `ensure_not_authenticated/1` e `resolve/2` no
-  módulo que faz o `use`.
+  Injects `ensure_authenticated/1`, `ensure_not_authenticated/1` and `resolve/2`
+  into the module that calls `use`.
 
-  ## Opções
+  ## Options
 
-    * `:controller` - (obrigatória) módulo que implementa os callbacks deste
+    * `:controller` - (required) module that implements the callbacks of this
       behaviour.
   """
   defmacro __using__(opts) do
     alias Skeleton.Phoenix.Controller
 
     quote do
-      # Módulo da aplicação que implementa os callbacks do behaviour.
+      # Application module that implements the behaviour callbacks.
       @controller unquote(opts[:controller]) || raise("Controller required")
 
-      # A primeira cláusula preserva uma falha anterior: uma conn já interrompida
-      # passa direto, sem consultar `is_authenticated/1` nem trocar o status.
+      # The first clause preserves an earlier failure: an already halted conn passes
+      # straight through, without calling `is_authenticated/1` or changing the status.
       def ensure_authenticated(%{halted: true} = conn), do: conn
       def ensure_authenticated(conn), do: Controller.do_ensure_authenticated(@controller, conn)
 
@@ -123,7 +122,7 @@ defmodule Skeleton.Phoenix.Controller do
       def ensure_not_authenticated(conn),
         do: Controller.do_ensure_not_authenticated(@controller, conn)
 
-      # Só executa o callback se nenhuma verificação interrompeu a conn.
+      # Only runs the callback if no check halted the conn.
       def resolve(%{halted: true} = conn, _), do: @controller.fallback(conn)
       def resolve(conn, callback), do: callback.(conn)
     end
@@ -132,10 +131,10 @@ defmodule Skeleton.Phoenix.Controller do
   # Do ensure authenticated
 
   @doc """
-  Implementação de `ensure_authenticated/1`.
+  Implementation of `ensure_authenticated/1`.
 
-  Devolve a própria `conn` quando `controller.is_authenticated(conn)` é
-  verdadeiro; caso contrário, o resultado de `forbidden/1`.
+  Returns the `conn` itself when `controller.is_authenticated(conn)` is truthy;
+  otherwise, the result of `forbidden/1`.
   """
   @spec do_ensure_authenticated(module(), Plug.Conn.t()) :: Plug.Conn.t()
   def do_ensure_authenticated(controller, conn) do
@@ -149,11 +148,10 @@ defmodule Skeleton.Phoenix.Controller do
   # Do ensure not authenticated
 
   @doc """
-  Implementação de `ensure_not_authenticated/1`.
+  Implementation of `ensure_not_authenticated/1`.
 
-  Devolve o resultado de `unauthorized/1` quando
-  `controller.is_authenticated(conn)` é verdadeiro; caso contrário, a própria
-  `conn`.
+  Returns the result of `unauthorized/1` when `controller.is_authenticated(conn)`
+  is truthy; otherwise, the `conn` itself.
   """
   @spec do_ensure_not_authenticated(module(), Plug.Conn.t()) :: Plug.Conn.t()
   def do_ensure_not_authenticated(controller, conn) do
@@ -167,7 +165,7 @@ defmodule Skeleton.Phoenix.Controller do
   # Return unauthorized
 
   @doc """
-  Define o status `401 Unauthorized` e interrompe a `conn`, sem enviar resposta.
+  Sets status `401 Unauthorized` and halts the `conn`, without sending a response.
 
       iex> conn = Skeleton.Phoenix.Controller.unauthorized(%Plug.Conn{})
       iex> {conn.status, conn.halted}
@@ -179,7 +177,7 @@ defmodule Skeleton.Phoenix.Controller do
   end
 
   @doc """
-  Define o status `403 Forbidden` e interrompe a `conn`, sem enviar resposta.
+  Sets status `403 Forbidden` and halts the `conn`, without sending a response.
 
       iex> conn = Skeleton.Phoenix.Controller.forbidden(%Plug.Conn{})
       iex> {conn.status, conn.halted}

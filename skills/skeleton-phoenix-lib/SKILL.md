@@ -1,34 +1,36 @@
 ---
 name: skeleton-phoenix-lib
 description: >-
-  Como instalar, configurar, usar e testar a biblioteca skeleton_phoenix
-  (Skeleton.Phoenix.Controller) em controllers Phoenix. Use quando o projeto
-  tiver :skeleton_phoenix nas dependências ou o código citar
+  How to install, configure, use and test the skeleton_phoenix library
+  (Skeleton.Phoenix.Controller) in Phoenix controllers. Use when the project has
+  :skeleton_phoenix in its dependencies or the code mentions
   Skeleton.Phoenix.Controller, ensure_authenticated, ensure_not_authenticated,
-  resolve/2, is_authenticated/1 ou fallback/1 em controllers; quando o usuário
-  pedir para instalar o skeleton phoenix, proteger uma action por autenticação
-  ou depurar respostas 401/403, Plug.Conn.NotSentError ou AlreadySentError
-  nesses controllers. Não serve para LiveView (skeleton_phoenix_live_view).
+  resolve/2, is_authenticated/1 or fallback/1 in controllers; when the user asks
+  to install skeleton phoenix, protect an action with authentication or debug
+  401/403 responses, Plug.Conn.NotSentError or AlreadySentError in those
+  controllers. Not for LiveView (skeleton_phoenix_live_view).
 ---
+
+[English](SKILL.md) | [Português (Brasil)](SKILL.pt-BR.md)
 
 # skeleton_phoenix
 
-A biblioteca tem um único módulo, `Skeleton.Phoenix.Controller`, que adiciona a um
-controller três funções encadeáveis sobre `Plug.Conn` para exigir (ou proibir)
-autenticação.
+The library has a single module, `Skeleton.Phoenix.Controller`, which adds three
+chainable functions over `Plug.Conn` to a controller, to require (or forbid)
+authentication.
 
-Ela **não** autentica usuários, não lê sessão nem token, não faz autorização por
-papel ou recurso, não envia respostas e não tem configuração em `config/`.
+It does **not** authenticate users, read sessions or tokens, do role or resource
+authorization, or send responses, and it has no configuration in `config/`.
 
-## 1. Instalação
+## 1. Installation
 
 ```elixir
 # mix.exs
 defp deps do
   [
-    # branch padrão do repositório
+    # default branch of the repository
     {:skeleton_phoenix, github: "skeleton-elixir/skeleton_phoenix"}
-    # ou a versão do Hex: {:skeleton_phoenix, "~> 2.0"}
+    # or the Hex version: {:skeleton_phoenix, "~> 2.0"}
   ]
 end
 ```
@@ -37,14 +39,14 @@ end
 mix deps.get
 ```
 
-Restrições declaradas: `elixir: "~> 1.8"` e `plug_cowboy: "~> 2.0"`. O Phoenix não
-é dependência da biblioteca; ele vem da sua aplicação.
+Declared requirements: `elixir: "~> 1.8"` and `plug_cowboy: "~> 2.0"`. Phoenix is
+not a dependency of the library; it comes from your application.
 
-## 2. Configuração
+## 2. Configuration
 
-### 2.1. Módulo da aplicação
+### 2.1. Application module
 
-Crie um módulo que implemente os dois callbacks e que injete as funções:
+Create a module that implements both callbacks and injects the functions:
 
 ```elixir
 # lib/my_app_web/skeleton_controller.ex
@@ -69,10 +71,10 @@ defmodule MyAppWeb.SkeletonController do
 end
 ```
 
-### 2.2. Gravar o usuário na conn
+### 2.2. Store the user in the conn
 
-A biblioteca só pergunta `is_authenticated/1`. Quem preenche a informação é a
-aplicação, normalmente com um plug no router:
+The library only asks `is_authenticated/1`. Filling in that information is the
+application's job, usually with a plug in the router:
 
 ```elixir
 # lib/my_app_web/plugs/fetch_current_user.ex
@@ -84,7 +86,7 @@ defmodule MyAppWeb.Plugs.FetchCurrentUser do
 
   @impl Plug
   def call(conn, _opts) do
-    # MyApp.Accounts é um exemplo: use a busca de usuário da sua aplicação.
+    # MyApp.Accounts is an example: use your application's user lookup.
     user_id = Plug.Conn.get_session(conn, :user_id)
     user = user_id && MyApp.Accounts.get_user(user_id)
     Plug.Conn.put_private(conn, :current_user, user)
@@ -93,14 +95,14 @@ end
 ```
 
 ```elixir
-# no router, depois de :fetch_session
+# in the router, after :fetch_session
 plug MyAppWeb.Plugs.FetchCurrentUser
 ```
 
-Se a aplicação já usa `conn.assigns.current_user`, basta implementar
+If the application already uses `conn.assigns.current_user`, just implement
 `def is_authenticated(conn), do: conn.assigns[:current_user]`.
 
-### 2.3. Incluir nos controllers
+### 2.3. Include it in the controllers
 
 ```elixir
 # lib/my_app_web.ex
@@ -108,66 +110,68 @@ def controller do
   quote do
     use Phoenix.Controller, formats: [:html, :json]
     use MyAppWeb.SkeletonController
-    # ... o restante que a aplicação já tem
+    # ... whatever else the application already has
   end
 end
 ```
 
-Para aplicar em apenas um controller, coloque `use MyAppWeb.SkeletonController`
-direto nele.
+To apply it to a single controller, put `use MyAppWeb.SkeletonController`
+directly in it.
 
-## 3. API completa
+## 3. Full API
 
 ### Macro
 
-`use Skeleton.Phoenix.Controller, controller: Modulo`
+`use Skeleton.Phoenix.Controller, controller: MyModule`
 
-* `:controller` é obrigatória. Sem ela a compilação falha com
+* `:controller` is required. Without it, compilation fails with
   `Controller required`.
-* Define, no módulo que faz o `use`, o atributo `@controller` e as três funções
-  abaixo. Elas são públicas (`def`).
+* In the module that calls `use`, it defines the `@controller` attribute and the
+  three functions below. They are public (`def`).
 
-### Callbacks (implementados pela aplicação)
+### Callbacks (implemented by the application)
 
-| Callback | Contrato |
+| Callback | Contract |
 | --- | --- |
-| `is_authenticated(conn)` | `false` e `nil` significam não autenticado; qualquer outro valor, autenticado. |
-| `fallback(conn)` | Recebe a `conn` interrompida e deve devolver uma `Plug.Conn`, normalmente já com a resposta enviada. |
+| `is_authenticated(conn)` | `false` and `nil` mean not authenticated; any other value means authenticated. |
+| `fallback(conn)` | Receives the halted `conn` and must return a `Plug.Conn`, usually with the response already sent. |
 
-### Funções injetadas
+### Injected functions
 
-| Função | `conn` já interrompida | Autenticado | Não autenticado |
+| Function | `conn` already halted | Authenticated | Not authenticated |
 | --- | --- | --- | --- |
-| `ensure_authenticated(conn)` | devolve sem mudar | devolve sem mudar | status `403` + `halt` |
-| `ensure_not_authenticated(conn)` | devolve sem mudar | status `401` + `halt` | devolve sem mudar |
+| `ensure_authenticated(conn)` | returns it unchanged | returns it unchanged | status `403` + `halt` |
+| `ensure_not_authenticated(conn)` | returns it unchanged | status `401` + `halt` | returns it unchanged |
 
-| Função | `conn` interrompida | `conn` normal |
+| Function | halted `conn` | normal `conn` |
 | --- | --- | --- |
-| `resolve(conn, callback)` | `fallback(conn)`; o callback não roda | devolve `callback.(conn)` |
+| `resolve(conn, callback)` | `fallback(conn)`; the callback does not run | returns `callback.(conn)` |
 
-`resolve/2` devolve exatamente o que o callback ou o `fallback/1` devolverem.
+`resolve/2` returns exactly what the callback or `fallback/1` returns.
 
-### Funções públicas do módulo
+### Public module functions
 
-Usadas por dentro das funções injetadas. Raramente há motivo para chamá-las direto.
+Used internally by the injected functions. There is rarely a reason to call them
+directly.
 
-| Função | Efeito |
+| Function | Effect |
 | --- | --- |
-| `do_ensure_authenticated(modulo, conn)` | devolve `conn` se `modulo.is_authenticated(conn)`; senão `forbidden(conn)` |
-| `do_ensure_not_authenticated(modulo, conn)` | devolve `unauthorized(conn)` se autenticado; senão `conn` |
+| `do_ensure_authenticated(module, conn)` | returns `conn` if `module.is_authenticated(conn)`; otherwise `forbidden(conn)` |
+| `do_ensure_not_authenticated(module, conn)` | returns `unauthorized(conn)` if authenticated; otherwise `conn` |
 | `unauthorized(conn)` | status `401` + `halt` |
 | `forbidden(conn)` | status `403` + `halt` |
 
-As funções `do_*` não verificam `halted`: essa proteção está só nas injetadas.
+The `do_*` functions do not check `halted`: that protection exists only in the
+injected ones.
 
-## 4. Usando nos controllers
+## 4. Using it in controllers
 
 ```elixir
 # lib/my_app_web/controllers/profile_controller.ex
 defmodule MyAppWeb.ProfileController do
   use MyAppWeb, :controller
 
-  # Somente autenticados
+  # Authenticated users only
   def show(conn, _params) do
     conn
     |> ensure_authenticated()
@@ -176,22 +180,22 @@ defmodule MyAppWeb.ProfileController do
     end)
   end
 
-  # Somente visitantes
+  # Guests only
   def new(conn, _params) do
     conn
     |> ensure_not_authenticated()
     |> resolve(fn conn ->
-      json(conn, %{form: "cadastro"})
+      json(conn, %{form: "sign_up"})
     end)
   end
 end
 ```
 
-### Regras próprias (permissões, donos de recurso)
+### Your own rules (permissions, resource owners)
 
-A biblioteca **não tem integração com `skeleton_permission`** nem com outra
-biblioteca de autorização. O ponto de extensão é a própria `conn`: qualquer função
-sua que interrompa a `conn` faz o `resolve/2` chamar o `fallback/1`.
+The library **has no integration with `skeleton_permission`** or any other
+authorization library. The extension point is the `conn` itself: any function of
+yours that halts the `conn` makes `resolve/2` call `fallback/1`.
 
 ```elixir
 defmodule MyAppWeb.ReportController do
@@ -206,11 +210,11 @@ defmodule MyAppWeb.ReportController do
     end)
   end
 
-  # Preserve uma falha anterior, como as funções da biblioteca fazem.
+  # Preserve an earlier failure, as the library functions do.
   defp ensure_admin(%{halted: true} = conn), do: conn
 
   defp ensure_admin(conn) do
-    # Aqui entra a sua regra, ou a chamada à sua lib de permissão.
+    # Your rule, or the call to your permission library, goes here.
     if conn.private.current_user.admin do
       conn
     else
@@ -220,18 +224,18 @@ defmodule MyAppWeb.ReportController do
 end
 ```
 
-Sempre defina o status antes do `halt`: o `fallback/1` costuma depender dele.
+Always set the status before `halt`: `fallback/1` usually depends on it.
 
-### `fallback/1` com JSON ou redirecionamento
+### `fallback/1` with JSON or a redirect
 
 ```elixir
-# API: json/2 preserva o status já definido (401 ou 403)
-def fallback(conn), do: Phoenix.Controller.json(conn, %{error: "acesso negado"})
+# API: json/2 keeps the status already set (401 or 403)
+def fallback(conn), do: Phoenix.Controller.json(conn, %{error: "access denied"})
 ```
 
 ```elixir
-# HTML: redirect/2 também preserva o status, então é preciso trocá-lo para 302.
-# Sem isso a resposta sai como 403 com Location, e o navegador não redireciona.
+# HTML: redirect/2 also keeps the status, so it has to be changed to 302.
+# Without this the response goes out as 403 with Location, and the browser does not redirect.
 def fallback(conn) do
   conn
   |> Plug.Conn.put_status(302)
@@ -239,42 +243,42 @@ def fallback(conn) do
 end
 ```
 
-O `fallback/1` é um só por módulo. Para API e HTML, crie dois módulos (cada um com
-seu `__using__`) ou decida dentro do `fallback/1` pelo formato da requisição.
-Note que ele é chamado para `401` (visitante exigido) e para `403`
-(autenticação exigida): trate os dois se o destino for diferente.
+There is only one `fallback/1` per module. For API and HTML, create two modules
+(each with its own `__using__`) or decide inside `fallback/1` based on the request
+format. Note that it is called for `401` (guest required) and for `403`
+(authentication required): handle both if the destination differs.
 
-### Retornando erros para o `action_fallback` do Phoenix
+### Returning errors to Phoenix's `action_fallback`
 
-Como `resolve/2` devolve o retorno do callback, um `{:error, motivo}` sai da
-action e é tratado pelo `action_fallback` normalmente. Não confunda com o
-`fallback/1` da biblioteca, que só trata `conn` interrompida.
+Since `resolve/2` returns the callback's return value, an `{:error, reason}`
+leaves the action and is handled by `action_fallback` as usual. Do not confuse it
+with the library's `fallback/1`, which only handles a halted `conn`.
 
-## 5. Erros comuns
+## 5. Common errors
 
-| Sintoma | Causa | Correção |
+| Symptom | Cause | Fix |
 | --- | --- | --- |
-| `Controller required` na compilação | `use Skeleton.Phoenix.Controller` sem `:controller` | use o seu módulo (seção 2.1) |
-| Código protegido executa para anônimos | lógica fora do `resolve/2`: `ensure_*` só marca a `conn` | mova a lógica para dentro do callback |
-| `Plug.Conn.NotSentError` | `fallback/1` devolve a `conn` sem enviar resposta | envie resposta no `fallback/1` |
-| `Plug.Conn.AlreadySentError` no `fallback/1` | uma etapa sua já respondeu e depois chamou `halt` | tenha a cláusula `state: :sent` |
-| `Plug.Conn.AlreadySentError` em `ensure_*` | a resposta foi enviada antes da verificação | verifique antes de responder |
-| Redirect não acontece | `redirect/2` manteve o status `403` | `put_status(302)` antes |
-| Todos aparecem como anônimos | ninguém preencheu o que `is_authenticated/1` lê | confira o plug e a chave usada |
-| `undefined function ensure_authenticated/1` | faltou o `use` do seu módulo | seção 2.3 |
+| `Controller required` at compile time | `use Skeleton.Phoenix.Controller` without `:controller` | use your module (section 2.1) |
+| Protected code runs for anonymous users | logic outside `resolve/2`: `ensure_*` only marks the `conn` | move the logic into the callback |
+| `Plug.Conn.NotSentError` | `fallback/1` returns the `conn` without sending a response | send a response in `fallback/1` |
+| `Plug.Conn.AlreadySentError` in `fallback/1` | one of your steps already responded and then called `halt` | add the `state: :sent` clause |
+| `Plug.Conn.AlreadySentError` in `ensure_*` | the response was sent before the check | check before responding |
+| Redirect does not happen | `redirect/2` kept status `403` | `put_status(302)` first |
+| Everyone shows up as anonymous | nothing filled in what `is_authenticated/1` reads | check the plug and the key used |
+| `undefined function ensure_authenticated/1` | the `use` of your module is missing | section 2.3 |
 
-## 6. Limitações
+## 6. Limitations
 
-* Os status são fixos: `403` quando falta autenticação (o usual em HTTP seria
-  `401`) e `401` quando já há autenticação.
-* Só autenticação; não há papéis, permissões nem recursos.
-* `fallback/1` não recebe o motivo da interrupção, apenas a `conn`.
-* `resolve/2` só é útil para halts que acontecem **dentro** da action: se um plug
-  anterior já interrompeu a `conn`, o Phoenix nem chama a action.
-* Os nomes `ensure_authenticated`, `ensure_not_authenticated` e `resolve` ficam
-  ocupados no controller.
-* Não cobre LiveView nem sockets.
+* The statuses are fixed: `403` when authentication is missing (the usual in HTTP
+  would be `401`) and `401` when already authenticated.
+* Authentication only; there are no roles, permissions or resources.
+* `fallback/1` does not receive the reason for the halt, only the `conn`.
+* `resolve/2` is only useful for halts that happen **inside** the action: if an
+  earlier plug already halted the `conn`, Phoenix does not even call the action.
+* The names `ensure_authenticated`, `ensure_not_authenticated` and `resolve` are
+  taken in the controller.
+* Does not cover LiveView or sockets.
 
-## 7. Testes
+## 7. Tests
 
-Veja [references/testes.md](references/testes.md).
+See [references/testing.md](references/testing.md).

@@ -1,12 +1,14 @@
-Não lançado
+[English](CHANGELOG.md) | [Português (Brasil)](CHANGELOG.pt-BR.md)
+
+Unreleased
 ------
-#### Alterações
-* Documentação com `@moduledoc`, `@doc` e `@spec`, e README revisado com exemplos corrigidos
-* Corrige o tipo de retorno do callback `is_authenticated/1` (`Boolean.t()` não existe)
-* Atualiza o `mix.lock` e o ambiente de desenvolvimento (Elixir 1.20 / OTP 29)
-* Configura o ExDoc
-* Adiciona a skill `skeleton-phoenix-lib` para o Claude em `skills/`
-* Sem mudanças de comportamento
+#### Changes
+* Documentation with `@moduledoc`, `@doc` and `@spec`, and a revised README with fixed examples
+* Fixes the return type of the `is_authenticated/1` callback (`Boolean.t()` does not exist)
+* Updates `mix.lock` and the development environment (Elixir 1.20 / OTP 29)
+* Configures ExDoc
+* Adds the `skeleton-phoenix-lib` Claude skill in `skills/`
+* No behaviour changes
 
 2.0.1
 ------
