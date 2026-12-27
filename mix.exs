@@ -19,6 +19,7 @@ defmodule SkeletonPhoenix.MixProject do
       source_url: @source_url,
       description: description(),
       maintainers: @maintainers,
+      docs: docs(),
       start_permanent: Mix.env() == :prod,
       deps: deps()
     ]
@@ -39,8 +40,17 @@ defmodule SkeletonPhoenix.MixProject do
     ]
   end
 
+  # Configuração do `mix docs`.
+  defp docs do
+    [
+      main: "readme",
+      extras: ["README.md", "CHANGELOG.md", "LICENSE"],
+      source_ref: "master"
+    ]
+  end
+
   defp description() do
-    "O Skeleton Phoenix é um facilitador para criação de controles em sua aplicação, permitindo que você tenha os métodos enxutos e auto explicativos."
+    "O Skeleton Phoenix é um facilitador para criação de controllers em sua aplicação, permitindo que as actions fiquem enxutas e autoexplicativas."
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/app", "test/app_web"]
