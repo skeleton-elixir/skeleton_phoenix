@@ -19,6 +19,7 @@ defmodule SkeletonPhoenix.MixProject do
       source_url: @source_url,
       description: description(),
       maintainers: @maintainers,
+      docs: docs(),
       start_permanent: Mix.env() == :prod,
       deps: deps()
     ]
@@ -39,8 +40,23 @@ defmodule SkeletonPhoenix.MixProject do
     ]
   end
 
+  # `mix docs` configuration.
+  defp docs do
+    [
+      main: "readme",
+      extras: [
+        "README.md",
+        "CHANGELOG.md",
+        "README.pt-BR.md": [title: "Skeleton Phoenix (pt-BR)"],
+        "CHANGELOG.pt-BR.md": [title: "Changelog (pt-BR)"],
+        LICENSE: []
+      ],
+      source_ref: "master"
+    ]
+  end
+
   defp description() do
-    "O Skeleton Phoenix é um facilitador para criação de controles em sua aplicação, permitindo que você tenha os métodos enxutos e auto explicativos."
+    "Skeleton Phoenix is a helper for building controllers in your application, keeping actions lean and self-explanatory."
   end
 
   defp elixirc_paths(:test), do: ["lib", "test/app", "test/app_web"]
@@ -50,7 +66,8 @@ defmodule SkeletonPhoenix.MixProject do
     [
       maintainers: @maintainers,
       licenses: ["MIT"],
-      files: ~w(lib CHANGELOG.md LICENSE mix.exs README.md),
+      files:
+        ~w(lib skills CHANGELOG.md CHANGELOG.pt-BR.md LICENSE mix.exs README.md README.pt-BR.md),
       links: %{
         "GitHub" => @source_url,
         "Changelog" => "#{@source_url}/blob/master/CHANGELOG.md"
